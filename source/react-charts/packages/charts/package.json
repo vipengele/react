@@ -42,7 +42,7 @@
     "react-dom": "^19"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "@vipengele/react-tokens": "^1.0.0",
     "@vitest/browser-playwright": "5.1.0",
