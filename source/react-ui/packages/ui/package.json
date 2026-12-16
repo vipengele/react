@@ -35,7 +35,7 @@
   "dependencies": {
     "@floating-ui/react": "^0.27.20",
     "@tanstack/react-table": "9.3.1",
-    "@tanstack/react-virtual": "^3.14.26",
+    "@tanstack/react-virtual": "^3.14.32",
     "@vipengele/react-icons": "workspace:*",
     "@vipengele/ts": "^0.2.1"
   },
@@ -51,9 +51,9 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "5.1.0",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.3.6"
+    "vite": "^8.4.2"
   }
 }
