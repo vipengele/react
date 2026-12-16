@@ -153,4 +153,3 @@ vite.config.ts.timestamp-*
 /.codex/
 /AGENTS.md
 /.agents/
-/.agentic-toolkit.lock.yaml
