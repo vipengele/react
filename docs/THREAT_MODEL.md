@@ -89,6 +89,7 @@ wrote it, and so are forks, issue text and anything fetched from the network.
 | New versions of `@vipengele/*` packages are installed without the seven-day wait | the wait gives others time to notice a hijacked release, and these come from this organisation's own repositories (ADR-0016) | they are published by trusted publishing, with provenance |
 | CI runs the owner's own tools at moving versions, such as `gt` at `@v5` | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without a person reading them (`.github/workflows/dependabot-auto-merge.yml`) | the waiting period gives others time to notice a bad release, and the checks must pass | the waiting period and the passing checks stay, and a major update needs a person |
+| Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 
 ## Out of scope
 
