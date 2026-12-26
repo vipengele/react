@@ -29,6 +29,8 @@ markup carry the short prefix `vpg` (`--vpg-*`, `.vpg-*`, `data-vpg-mode`) — A
 - `.github/actions/changed-projects` — the projects a change affects; CI builds only those.
 - `.github-pages/` — the shell of the Pages site; each project contributes a subdirectory.
 - `docs/adr/` — architecture decision records. Read before revisiting a decision recorded there.
+- `docs/THREAT_MODEL.md`, `docs/ARCHITECTURE.md` and `DESIGN.md` — the trust rules, the module
+  boundaries and the visual design system. Read the one your change touches first.
 - `docs/release-notes/` — one file per release, named after its tag. The release workflow
   refuses to publish without the one its tag names.
 
