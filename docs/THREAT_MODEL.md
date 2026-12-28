@@ -16,7 +16,7 @@ project (`.github/workflows/pages-deploy.yml`).
 
 1. What npm serves under the package names released here. It runs in every application that installs
    them, with that application's access.
-2. The ability to publish: the identity `.github/workflows/release.yml` exchanges for a short-lived npm
+2. The ability to publish: the identity `.github/workflows/toleo-ship.yml` exchanges for a short-lived npm
    credential, and the provenance it signs.
 3. The key of the GitHub App that merges dependency updates, held by the `gt-bot` environment
    (`.github/workflows/dependabot-auto-merge.yml`).
@@ -39,9 +39,8 @@ wrote it, and so are forks, issue text and anything fetched from the network.
 
 | Input | Enters at | Before it is used |
 |---|---|---|
-| Install scripts and build code of third-party packages | `pnpm install` and `pnpm build` in CI, release and site builds | in a release they run in the `build` job, which holds no publishing credential; the `publish` job installs with `--ignore-scripts` and accepts only `dist/` in the artefact it is handed (`.github/workflows/release.yml`) |
-| Files in the build artefact of a release | the `publish` job | unpacked outside the checkout and refused when anything lies outside a package's `dist/`; the manifests published come from the checkout |
-| A release tag's name | the `tag` job | matched against `<project>@vX.Y.Z` before any part of it is used |
+| Install scripts and build code of third-party packages | `pnpm install` and `pnpm build` in CI, release and site builds | in a release they run in the build stage (`.github/workflows/toleo-build.yml`), which holds no publishing credential; the ship stage (`.github/workflows/toleo-ship.yml`) installs with `--ignore-scripts` and accepts only `dist/` |
+| Files in the build artefact of a release | the ship stage | unpacked outside the checkout, refused when it holds anything but files and directories, and copied only to the package's `dist/`; the manifest published comes from the checkout |
 | Files a user picks or drops | `source/react-ui/packages/ui/src/FileInput` | filtered in the browser by type, size and count, then handed to the application's `upload` |
 
 ## Logs, errors and telemetry
@@ -66,9 +65,8 @@ wrote it, and so are forks, issue text and anything fetched from the network.
 
 - A stored secret is used only through a GitHub environment that is protected to `main`. The token GitHub
   issues to each job is not a stored secret.
-- A release is the merge of a release pull request on `main`, made by `toleo`. No tag starts one. This
-  repository does not meet that yet: a pushed tag starts `.github/workflows/release.yml`. The change is tracked
-  in [#352](https://github.com/vipengele/react/issues/352).
+- A release is the merge of a release pull request on `main`, made by `toleo`. No tag starts one
+  (ADR-0056).
 
 ## Mechanisms to reuse
 
@@ -78,7 +76,7 @@ wrote it, and so are forks, issue text and anything fetched from the network.
 - **Installing dependencies**: each project's `pnpm-workspace.yaml` holds the rules: a seven-day wait for
   a new version, no version with weaker provenance than an earlier one, no transitive dependency from
   outside the registry, and install scripts only for the packages it lists.
-- **Publishing**: `.github/workflows/release.yml`, through npm trusted publishing with provenance. No npm
+- **Publishing**: `.github/workflows/toleo-ship.yml`, through npm trusted publishing with provenance. No npm
   token is stored in this repository.
 - **Third-party actions and downloads** in a workflow are pinned.
 

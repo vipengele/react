@@ -2,7 +2,7 @@
 #
 # The site is the shell in `.github-pages/` plus one subdirectory per project,
 # each holding that project's `build:pages` output built from its LATEST RELEASE
-# TAG rather than from the default branch. What the site demonstrates is
+# rather than from the default branch. What the site demonstrates is
 # therefore what is installable from npm, not what is merged.
 #
 # A Pages deployment replaces the whole site, so every release rebuilds every
@@ -21,13 +21,14 @@
 name: pages-deploy
 
 on:
-  # After a release, not on the tag push itself: the site announces released
-  # versions, and a release whose publish failed is not one. `workflow_run`
-  # always uses this file as it stands on the default branch, whatever ref the
-  # release ran from.
+  # After a release: the site announces released versions, and a release whose
+  # publish failed is not one. `workflow_run` always uses this file as it stands
+  # on the default branch. toleo also runs on a release pull request, which
+  # publishes nothing; the jobs below leave those runs out.
   workflow_run:
-    workflows: [release]
+    workflows: [toleo]
     types: [completed]
+    branches: [main]
   # Redeploying without a release — a change to the shell, or a deployment to
   # repeat — is a manual act rather than a push trigger, because the site is
   # built from tags and pushing to the default branch changes nothing about it.
@@ -48,7 +49,7 @@ jobs:
     name: configure
     # A release that failed leaves nothing new to publish, and republishing the
     # previous state would be a deployment nobody asked for.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     # The only job that calls the Pages API before deploy, and the only step it
     # runs is configure-pages — no checkout, no dependency install, nothing a
@@ -61,7 +62,7 @@ jobs:
 
   detect:
     name: detect
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     outputs:
       projects: ${{ steps.releases.outputs.projects }}
@@ -72,45 +73,37 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # A project appears on the site once it has a release. One that has never
-      # been tagged has no released version to show, and showing its default
-      # branch instead would put unreleased components on a page whose whole
-      # claim is that it shows what is installable.
+      # A project appears on the site once one of its packages has a release. One that has none has
+      # nothing installable to show, and showing its default branch instead would put unreleased
+      # components on a page whose whole claim is that it shows what is installable.
       #
-      # A pushed tag is not a release. release.yml creates the GitHub Release as
-      # its LAST step, once npm has accepted every package, so a published
-      # Release is the repository's record that a version is installable —
-      # whereas a tag exists from the moment it is pushed, including while its
-      # publish is still running and after one has failed. Selecting on tags
-      # alone lets a deploy triggered by one project's release advertise another
-      # project's version that npm never got.
+      # Every package is released on its own version (ADR-0056), so a project has no tag of its own.
+      # Its site is built at the tag of the newest release of any of its packages: a tag points at
+      # the release commit, which carries the released version of every package. The version shown is
+      # that of the package named after the project.
+      #
+      # A pushed tag is not a release. toleo publishes the GitHub Release once npm has accepted the
+      # package, and leaves a draft until then, so a published Release is the repository's record
+      # that a version is installable. The `<project>@vX.Y.Z` tags are the releases made before
+      # ADR-0056; they serve a project that has not been released since.
       - name: The latest released version of each project
         id: releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Drafts are excluded: release.yml writes a draft's notes and clears
-          # the flag on the same call that makes it public, so a draft is a
-          # release that has not happened.
-          published="$(gh release list --limit 200 --json tagName,isDraft \
-            --jq '.[] | select(.isDraft == false) | .tagName')"
+          # Newest first.
+          published="$(gh release list --limit 1000 --json tagName,isDraft,isPrerelease,publishedAt \
+            --jq 'map(select((.isDraft or .isPrerelease) | not)) | sort_by(.publishedAt) | reverse | .[].tagName')"
 
           projects='[]'
           for dir in source/*/; do
             [ -d "$dir" ] || continue
             name="$(basename "$dir")"
-            # Version sort, so 0.10.0 ranks above 0.9.0 rather than below it.
-            # The glob is not the pattern a release tag has to match, and git's
-            # version sort ranks a suffixed tag like `@v0.1.0-wip` ABOVE the
-            # release it qualifies — so the list is narrowed to exactly what
-            # release.yml accepts, then to what actually shipped, before the
-            # newest is taken. `|| true` because a project with no released
-            # version is an ordinary outcome and `grep` reports it as failure
-            # under `pipefail`.
-            tag="$(git tag --list "${name}@v*" --sort=-v:refname \
-              | grep -E "^${name}@v[0-9]+\.[0-9]+\.[0-9]+$" \
-              | grep -Fx -f <(printf '%s\n' "$published") | head -n 1 || true)"
+            # `|| true` because a project with no released version is an ordinary outcome and `grep`
+            # reports it as failure under `pipefail`.
+            tag="$(grep -E "^(source/${name}/packages/[^/]+/|${name}@)v[0-9]+\.[0-9]+\.[0-9]+$" \
+              <<< "$published" | sed -n 1p || true)"
             if [ -z "$tag" ]; then
               echo "${name}: no published release, leaving it off the site"
               continue
@@ -122,9 +115,17 @@ jobs:
               echo "::warning::${tag} has no build:pages script, leaving ${name} off the site"
               continue
             fi
-            echo "${name}: ${tag}"
-            projects="$(jq -c --arg name "$name" --arg tag "$tag" \
-              '. + [{name: $name, tag: $tag, version: ($tag | sub("^.*@v"; ""))}]' <<< "$projects")"
+            version="$(git ls-tree -r --name-only "$tag" -- "source/${name}/packages" \
+              | grep -E '^source/[^/]+/packages/[^/]+/package\.json$' \
+              | while IFS= read -r manifest; do git show "${tag}:${manifest}"; done \
+              | jq -rs --arg name "@vipengele/${name}" '.[] | select(.name == $name) | .version')"
+            if [ -z "$version" ]; then
+              echo "::error::source/${name} has no package named @vipengele/${name} at ${tag}, so its site has no version to show"
+              exit 1
+            fi
+            echo "${name}: ${version}, built at ${tag}"
+            projects="$(jq -c --arg name "$name" --arg tag "$tag" --arg version "$version" \
+              '. + [{name: $name, tag: $tag, version: $version}]' <<< "$projects")"
           done
           echo "projects=${projects}" >> "$GITHUB_OUTPUT"
 

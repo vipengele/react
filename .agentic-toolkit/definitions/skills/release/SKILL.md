@@ -2,97 +2,93 @@
 name: release
 description: >-
   Use this skill when the user asks to release, publish, cut or tag a version of
-  a project in this repo (e.g. "release react-ui", "cut 0.2.0", "publish the
-  component library"). Covers choosing the version, writing the release notes,
-  tagging, and verifying what the release workflow published to npm and to the
-  Pages site.
+  a package in this repo (e.g. "release react-ui", "cut a patch", "publish the
+  packages"). Covers running `toleo release` (dry run first), reviewing and merging
+  the release pull request, following the pipeline to npm, and adding a package
+  name npm does not hold yet.
 ---
 
-# Release a project
+# Release
 
-A release is one tag: `<project>@vX.Y.Z`. It publishes **every non-private package** in
-`source/<project>` at that version, creates the GitHub Release, and — once the release
-workflow succeeds — rebuilds the Pages site so every project is shown at its latest release
-(ADR-0015).
+Every published package is released by toleo, on its own version (ADR-0056). A release is the merge of
+the pull request `toleo release` opens. Never push a tag or create a GitHub Release by hand.
 
-There is no changesets and no release-please. The tag is the only input, and a human pushes it.
-
-## 1 — Decide the version
-
-Every package in the project moves to the same version, because internal dependencies are
-`workspace:*` and pnpm packs those as exact pins. Publishing one package alone strands the
-consumers of the others.
-
-Read `git log` since the last `<project>@v*` tag and pick the bump from the Conventional Commit
-types: a `!` or `BREAKING CHANGE` is major, `feat` is minor, anything else is patch. While a
-project is pre-1.0, a breaking change is a minor bump.
-
-## 2 — Set the version in every manifest
+## 1 — Start from an up-to-date `main`
 
 ```bash
-cd source/<project>
-# Every publishable package, plus the project's own package.json if it carries a version.
-pnpm -r exec npm version <version> --no-git-tag-version
+git switch main && git pull --ff-only origin main
+git fetch --tags origin
+if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+toleo status -v          # what each package would release, and the commits behind it
 ```
 
-The release workflow refuses a tag whose version not every publishable manifest carries, so
-this and the tag have to agree exactly.
+Check first that every package that would release is on npm already. One that is not needs the steps
+of [A new package name](#a-new-package-name) before the release merges.
 
-## 3 — Write the release notes
+## 2 — Dry run
 
-`docs/release-notes/<project>@vX.Y.Z.md`, at the repo root. **The workflow fails without it**,
-before it publishes anything, because the GitHub Release body is a file a human wrote and
-reviewed.
+`toleo release --dry-run --yes` prints the versions, changelogs and manifest changes, and writes
+nothing. A release of a package patches every package that depends on it (`bump_on: all`).
 
-Say what changed and what a consumer has to do about it. A breaking change names the old and
-new spelling; "various fixes" is not release notes.
+## 3 — Open the release pull request
 
-## 4 — Open it as a pull request, and merge it
+On a terminal, `toleo release` asks for the packages, versions and notes. Without one, pass the
+answers: `--yes` accepts every suggestion, `--bump source/react-ui/packages/ui=minor` sets a version,
+`--skip <directory>` leaves a package out and `--notes <directory>=notes.md` replaces its generated
+notes. Pass only versions the user approved.
 
-The version bump and the notes are an ordinary change: `build(<project>): <version>` as the
-subject. Nothing publishes on merge.
+Release one project at a time: skip `source/react-charts/packages/charts` when releasing `react-ui`,
+and the `source/react-ui/packages/*` packages when releasing the charts. Released together, the
+charts would require a version of `@vipengele/react-tokens` that npm does not hold yet, and the pull
+request's checks fail.
 
-## 5 — Tag the merged commit
+A breaking change needs notes that say what a consumer has to do: name the old and the new spelling.
+
+## 4 — Review and merge
+
+Review the `CHANGELOG.md` sections, the versions and `.toleo/release.yaml`. Merging publishes, and a
+published version cannot be replaced, so merge only on the user's say-so, onto an up-to-date base.
+
+## 5 — Follow the pipeline
+
+The merge starts `toleo.yml` on `main`: plan, then build, tag, ship (npm) and announce for each
+package.
+
+- **A build fails:** that package has no tag. Fix it on `main` and run this skill again.
+- **A later stage fails:** the tag exists with a draft Release. Remove the cause, then dispatch
+  `toleo` from the Actions tab on `main`. It finishes every unfinished version, and a version npm
+  already holds is skipped.
+- **npm answers 404 or 403 to the publish:** the package's trusted publisher is missing, expired or
+  names another workflow. See below.
+
+When the run succeeds, `pages-deploy` rebuilds the site (`https://vipengele.github.io/react/<project>/`).
+
+Do not merge a second release pull request before the first one's pipeline has finished.
+
+## 6 — Verify
 
 ```bash
-git fetch origin
-git tag <project>@v<version> origin/main
-git push origin <project>@v<version>
+npm view @vipengele/react-ui version dist-tags
+gh release view source/react-ui/packages/ui/v<version>
 ```
 
-The tag must point at the merged commit, not at the branch.
+## A new package name
 
-## 6 — Watch it
+npm enrols a trusted publisher only on a name it already holds, so a person with publish rights on
+the `@vipengele` scope creates the name once, by hand. A published name and version are permanent:
+ask the user to run these, and never run them for the user unasked.
 
-```bash
-gh run list --workflow release --limit 3
-gh run watch <run-id>
-```
+1. Publish a `0.0.0` placeholder: a directory with nothing but a `package.json` holding the `name`,
+   the `version`, the `repository` of the real package and `"publishConfig": {"access": "public"}`,
+   published with `npm publish --access public`.
+2. Enrol the publisher, with npm 11.15 or later:
 
-The workflow's jobs are `tag` (validates the tag and the notes), `build` (no credentials) and
-`publish` (npm trusted publishing with provenance). A publish is idempotent: it probes the
-registry per package and publishes only what is absent, so a re-run finishes a partial release
-rather than failing on what already landed.
+   ```bash
+   npm trust github @vipengele/<package> --repo vipengele/react --file toleo.yml --env npm-release --allow-publish --yes
+   ```
 
-Then `pages-deploy` runs on the release's success and rebuilds the site from every project's
-latest tag.
+   The file is `toleo.yml`, the workflow that starts the run, not `toleo-ship.yml`.
+3. Add the package to `.toleo.yaml` and run `toleo repo sync`.
 
-## 7 — Verify
-
-```bash
-npm view @vipengele/<package> version
-gh release view <project>@v<version>
-```
-
-The Pages site is `https://vipengele.github.io/react/<project>/`.
-
-## When a package name is new
-
-npm can only enrol a trusted publisher on a name the registry already holds, so a brand-new
-package name has to be created by a one-time manual publish with a token before the workflow
-can ever publish it. That is a deliberate, irreversible act — a published name and version
-cannot be reused — so ask the user to run it, and do not publish on their behalf without them
-saying so explicitly in that moment.
-
-After the name exists, the user enrols the trusted publisher on npm against this repository,
-the `release.yml` workflow file and the `npm-release` environment.
+A publisher that has not published within two days of being enrolled expires, so enrol it right before
+the release.

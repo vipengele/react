@@ -1,5 +1,8 @@
 # A project is the unit of release
 
+Status: superseded in part by `0056-packages-are-released-by-toleo-each-on-its-own-version.md`:
+packages are versioned one by one and released by toleo. The project as a workspace stands.
+
 The repo is `vipengele/react`: one repo per language. Inside it, each **project** lives in
 `source/<project>/` as its own pnpm workspace — its own `pnpm-workspace.yaml`, lockfile,
 `turbo.json`, `tsconfig.base.json` and Biome config. `source/react-ui/` holds `react-tokens`,
