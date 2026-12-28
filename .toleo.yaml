@@ -1,0 +1,33 @@
+# Each package is released on its own version, by toleo (ADR-0056). A package that is published
+# must be listed here: toleo-validate refuses a release while one is missing.
+version: 1
+defaults:
+  # A release of a package is a patch release of every package that depends on it: `workspace:*`
+  # is packed as an exact pin, so a dependent left behind would keep the old version.
+  bump_on: all
+  initial_version: v1.1.0
+pipeline:
+  stages:
+    ship:
+      permissions:
+        # npm trusted publishing exchanges this token for a publish credential.
+        id-token: write
+modules:
+  - path: source/react-ui/packages/icons
+    language: typescript
+    bootstrap_sha: cb3bcb639e5f08659078b2e0a6f2e632ca7af620
+  - path: source/react-ui/packages/tokens
+    language: typescript
+    bootstrap_sha: cb3bcb639e5f08659078b2e0a6f2e632ca7af620
+  - path: source/react-ui/packages/telemetry
+    language: typescript
+    bootstrap_sha: cb3bcb639e5f08659078b2e0a6f2e632ca7af620
+  - path: source/react-ui/packages/react
+    language: typescript
+    bootstrap_sha: cb3bcb639e5f08659078b2e0a6f2e632ca7af620
+  - path: source/react-ui/packages/ui
+    language: typescript
+    bootstrap_sha: cb3bcb639e5f08659078b2e0a6f2e632ca7af620
+  - path: source/react-charts/packages/charts
+    language: typescript
+    bootstrap_sha: cb3bcb639e5f08659078b2e0a6f2e632ca7af620

@@ -10,8 +10,8 @@ the providers they read. A consumer picks a few **Seed** values; `createTheme` e
 **Theme** of CSS custom properties; `ThemeProvider` puts those on one element; and every component
 styles itself by reading them. Theme values never travel through JavaScript.
 
-Code is grouped into **Project**s under `source/`. Each is its own pnpm workspace, and its packages share
-one version and one release tag (ADR-0015).
+Code is grouped into **Project**s under `source/`. Each is its own pnpm workspace (ADR-0015), and
+each package has its own version and release (ADR-0056).
 
 ## Code map
 
@@ -81,10 +81,10 @@ Behaviour:
 Release:
 
 - **Invariant:** the job that builds a release holds no publishing credential, and the job that publishes
-  accepts only `dist/` in the artefact it is handed. (`.github/workflows/release.yml`)
-- **Invariant:** a release is the merge of a `toleo` release pull request on `main`. This does not hold
-  yet: a pushed tag starts the release, and [#352](https://github.com/vipengele/react/issues/352) tracks
-  the change.
+  accepts only `dist/` in the artefact it is handed. (`.github/workflows/toleo-build.yml`,
+  `.github/workflows/toleo-ship.yml`)
+- **Invariant:** a release is the merge of a `toleo` release pull request on `main`.
+  (`.github/workflows/toleo.yml`, ADR-0056)
 
 ## Boundaries
 

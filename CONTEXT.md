@@ -6,8 +6,8 @@ Vipengele-branded UI, the tooling that packages it, and the sites that showcase 
 ## Language
 
 **Project**:
-A self-contained pnpm workspace under `source/<project>/` whose packages share one version and are
-released together by one tag `<project>@vX.Y.Z` (ADR-0015). `react-ui` is the first.
+A self-contained pnpm workspace under `source/<project>/` (ADR-0015), whose packages are
+released one by one, each on its own version (ADR-0056). `react-ui` is the first.
 _Avoid_: package (a project holds several), repo, module
 
 **vpg**:

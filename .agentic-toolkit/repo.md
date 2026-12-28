@@ -1,7 +1,7 @@
 # Vipengele React
 
 The `vipengele/react` repo: one repo per language, holding **projects** — each a self-contained
-pnpm workspace under `source/<project>/` whose packages share one version (ADR-0015). See
+pnpm workspace under `source/<project>/` (ADR-0015); each package has its own version (ADR-0056). See
 `CONTEXT.md` for the project's glossary (Project, vpg, Seed, Theme, ThemeProvider, ColorMode,
 Slice) before naming things.
 
@@ -22,7 +22,7 @@ markup carry the short prefix `vpg` (`--vpg-*`, `.vpg-*`, `data-vpg-mode`) — A
   - `packages/brand` — `@vipengele/brand`: brand assets (SVG source outlined to `assets/dist`, built via `pnpm brand-png`).
   - `apps/storybook` — Vite-based Storybook demonstrating the packages above. Own `AGENTS.md`.
 - `source/react-charts/` — themeable chart components wrapping Recharts and their Storybook, a
-  separate project with its own workspace, lockfile and release tag (`react-charts@vX.Y.Z`). It
+  separate project with its own workspace and lockfile. It
   consumes `@vipengele/react-tokens` as a published range:
   - `packages/charts` — `@vipengele/react-charts`: themeable chart components wrapping Recharts. Own `AGENTS.md`.
   - `apps/storybook` — Vite-based Storybook demonstrating the charts (`private`; depends on the published `@vipengele/react-tokens`, not on react-ui).
@@ -31,8 +31,8 @@ markup carry the short prefix `vpg` (`--vpg-*`, `.vpg-*`, `data-vpg-mode`) — A
 - `docs/adr/` — architecture decision records. Read before revisiting a decision recorded there.
 - `docs/THREAT_MODEL.md`, `docs/ARCHITECTURE.md` and `DESIGN.md` — the trust rules, the module
   boundaries and the visual design system. Read the one your change touches first.
-- `docs/release-notes/` — one file per release, named after its tag. The release workflow
-  refuses to publish without the one its tag names.
+- `docs/release-notes/` — the notes of the releases made before toleo (ADR-0056). A release since is
+  in the package's `CHANGELOG.md`, which toleo writes.
 
 ## Commands (run from `source/<project>`)
 
@@ -77,24 +77,24 @@ Per-package scripts (`build`, `type-check`, `test`) exist under each `packages/*
 
 ## Release
 
-A release is one tag, `<project>@vX.Y.Z`, pushed by a human (ADR-0015). It publishes every
-non-private package in `source/<project>` at that version — the packages of a project share one
-version because their internal dependencies are `workspace:*`, which pnpm packs as exact pins.
-There is no changesets and no release-please. The `release` skill walks the whole sequence.
+Every published package is released by toleo on its own version (ADR-0056), and merging the release
+pull request `toleo release` opens is the release. Nobody pushes a tag. The `release` skill walks the
+whole sequence.
 
-- `.github/workflows/release.yml` reads the project name from the tag, so one workflow serves
-  every project. Its `tag` job validates the tag and requires `docs/release-notes/<tag>.md`;
-  `build` holds no credentials and hands `dist/` on as an artefact; `publish` holds the OIDC
-  token, verifies the artefact carries nothing but `dist/`, and publishes with provenance
-  through npm trusted publishing. Publishing is idempotent, so a re-run finishes a partial
-  release rather than failing on what already landed.
+- `.toleo.yaml` lists the packages. `toleo repo sync` renders `.github/workflows/toleo.yml` and
+  `.github/actions/toleo` from it, so run it after changing the list or a dependency between packages.
+- `toleo-build.yml` holds no credentials and hands `dist/` on as an artifact; `toleo-ship.yml` holds
+  the OIDC token and publishes with provenance through npm trusted publishing. Publishing is
+  idempotent, so a re-run finishes a partial release rather than failing on what already landed.
+- A pull request title is a Conventional Commit, and it is the changelog line and the version bump of
+  every package the change touches.
 - A brand-new package name must be created by a one-time manual publish with a token before a
   trusted publisher can be enrolled on it: npm only enrols one on a name the registry holds.
 
 ## Pages
 
 `https://vipengele.github.io/react/<project>/` — the `.github-pages/` shell plus each project's
-`pnpm build:pages` output, built from that project's **latest release tag**, so the site shows
+`pnpm build:pages` output, built at the **newest release** of any of its packages, so the site shows
 what is installable rather than what is merged. `pages-deploy.yml` runs when a release succeeds
 (and on `workflow_dispatch`) and rebuilds every project, because a Pages deployment replaces the
 whole site.

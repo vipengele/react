@@ -1,7 +1,7 @@
 # vipengele/react
 
 The React side of the vipengele design system. The repo holds **projects**, each a
-self-contained pnpm workspace under `source/<project>/` whose packages share one version
+self-contained pnpm workspace under `source/<project>/`
 ([ADR-0015](docs/adr/0015-a-project-is-the-unit-of-release.md)).
 
 | Project | Packages | Storybook |
@@ -28,11 +28,11 @@ documents its API, and the Storybook links above show every component live.
 
 ## Versions and releases
 
-Every package in a project carries the project's version, and the project releases them together
-under one tag, `<project>@vX.Y.Z`. Upgrade a project's packages together, to the same version.
-The projects version independently: `@vipengele/react-charts` takes `@vipengele/react-tokens` as a
-published range. Each release's notes are in [`docs/release-notes`](docs/release-notes) and on
-its [GitHub Release](https://github.com/vipengele/react/releases), and the Storybook shows each
+Every package has its own version, and [toleo](https://github.com/pedromvgomes/toleo) releases it
+([ADR-0056](docs/adr/0056-packages-are-released-by-toleo-each-on-its-own-version.md)). A release of a
+package also releases the packages of its project that depend on it. Each version's notes are in the
+package's `CHANGELOG.md` and on its [GitHub Release](https://github.com/vipengele/react/releases);
+the ones up to 1.0.0 are in [`docs/release-notes`](docs/release-notes). The Storybook shows each
 project at its latest release.
 
 ## Develop
