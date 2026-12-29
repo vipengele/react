@@ -37,10 +37,11 @@ answers: `--yes` accepts every suggestion, `--bump source/react-ui/packages/ui=m
 `--skip <directory>` leaves a package out and `--notes <directory>=notes.md` replaces its generated
 notes. Pass only versions the user approved.
 
-Release one project at a time: skip `source/react-charts/packages/charts` when releasing `react-ui`,
-and the `source/react-ui/packages/*` packages when releasing the charts. Released together, the
-charts would require a version of `@vipengele/react-tokens` that npm does not hold yet, and the pull
-request's checks fail.
+`react-ui` and `react-charts` packages can go in one release, with toleo 0.7.0 or later
+(`toleo version`; `toleo update` installs the latest). An older one moves the charts' range on
+`@vipengele/react-tokens` to a version npm does not hold yet, and the pull request's checks fail. If
+the charts need the newer tokens, move that range and its lockfile in a pull request of its own once
+the tokens are on npm, then release the charts.
 
 A breaking change needs notes that say what a consumer has to do: name the old and the new spelling.
 

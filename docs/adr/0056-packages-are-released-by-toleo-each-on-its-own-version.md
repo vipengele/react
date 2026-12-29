@@ -19,12 +19,10 @@ version, `source/react-ui/packages/ui/v1.1.0`.
 - **A sibling's release releases its dependents.** Inside a project a dependency is `workspace:*`,
   which pnpm packs as an exact pin, so `defaults.bump_on: all` gives every dependent a patch release.
   Without it a dependent on npm would keep pinning the old version.
-- **Two projects are not released in one plan.** `@vipengele/react-charts` takes
-  `@vipengele/react-tokens` as a published range from the registry. When both release together, toleo
-  moves that range to the version being released, which is not on npm yet and which the charts'
-  lockfile does not know, so `pnpm install --frozen-lockfile` fails. `react-ui` is released first and
-  `react-charts` in a release of its own, and the release pull request's checks refuse the two
-  together.
+- **Projects can be released together.** `@vipengele/react-charts` takes `@vipengele/react-tokens` as a
+  published range from the registry. toleo, from 0.7.0, leaves a range on a package of another project
+  as it is, because npm does not hold the version being released yet. When the charts need the newer
+  tokens, that range is moved by hand once they are on npm, like any other dependency.
 - **Every package that is not private is listed.** `toleo-validate.yml` compares `.toleo.yaml` with
   the manifests on each release pull request.
 - **The build holds no credentials.** `toleo-build.yml` runs third-party scripts and hands over
