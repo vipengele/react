@@ -1,0 +1,38 @@
+version: 1
+releases:
+  - path: source/react-charts/packages/charts
+    module: '@vipengele/react-charts'
+    version: v1.1.0
+    level: 0
+    tree: 97201747a74d9cf0989a5dae28823ada3ffd4825
+    reason: changed
+  - path: source/react-ui/packages/icons
+    module: '@vipengele/react-icons'
+    version: v1.1.0
+    level: 0
+    tree: 8cdcc586d79deb2a5b5ac6c595024a54bf0c3e3d
+    reason: changed
+  - path: source/react-ui/packages/telemetry
+    module: '@vipengele/react-telemetry'
+    version: v1.1.0
+    level: 0
+    tree: f268cbe45fcc2679411f0e79d34c1894c236a0e4
+    reason: changed
+  - path: source/react-ui/packages/tokens
+    module: '@vipengele/react-tokens'
+    version: v1.1.0
+    level: 0
+    tree: 7b51425d40754792bef60ab1a374c4f653cafd16
+    reason: changed
+  - path: source/react-ui/packages/react
+    module: '@vipengele/react'
+    version: v1.1.0
+    level: 1
+    tree: 932a90c525be3dd895773d4595c82293f7056e12
+    reason: changed
+  - path: source/react-ui/packages/ui
+    module: '@vipengele/react-ui'
+    version: v1.1.0
+    level: 1
+    tree: d6c66f9019d48e682f7c5e6f90d68a8efc24123b
+    reason: changed

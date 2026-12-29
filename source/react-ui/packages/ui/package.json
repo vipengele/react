@@ -1,6 +1,6 @@
 {
   "name": "@vipengele/react-ui",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "vipengele component library — themeable React atoms styled entirely from --vpg-* CSS custom properties",
   "license": "MIT",
   "type": "module",
